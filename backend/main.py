@@ -1,6 +1,7 @@
 import os
 import json
 import asyncio
+import logging
 from typing import List, Optional
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, HTTPException, WebSocket, WebSocketDisconnect
@@ -15,6 +16,9 @@ from telemetry_service import telemetry_service
 from location_service import location_service
 
 load_dotenv()
+
+logger = logging.getLogger("aeris.main")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
 # WebSocket Connection Manager
 class ConnectionManager:
@@ -146,6 +150,17 @@ class MissionCommandRequest(BaseModel):
 # ==========================================
 # HEALTH & SYSTEM STATUS ENDPOINTS
 # ==========================================
+
+@app.get("/")
+async def root():
+    """Root endpoint welcoming operators and providing quick links."""
+    return {
+        "service": "AERIS Command Center Backend",
+        "status": "online",
+        "frontend_url": "http://localhost:3000",
+        "docs_url": "http://localhost:8000/docs",
+        "health_url": "http://localhost:8000/api/health"
+    }
 
 @app.get("/api/health")
 async def health_check():

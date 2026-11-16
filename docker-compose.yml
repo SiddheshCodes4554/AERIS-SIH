@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # ========================================================
+  # 1. ArduPilot SITL (Software-In-The-Loop) Autopilot
+  # ========================================================
+  ardupilot-sitl:
+    image: radarku/ardupilot-sitl
+    container_name: ardupilot_sitl
+    platform: linux/amd64
+    tty: true
+    stdin_open: true
+    ports:
+      # TCP MAVLink port (Backend / Ground Control Station)
+      - "5760:5760"
+      # UDP MAVLink ports (QGroundControl / Mission Planner)
+      - "14550:14550/udp"
+      - "14551:14551/udp"
+    environment:
+      - TZ=UTC
+    command: >
+      python3 /ardupilot/Tools/autotest/sim_vehicle.py
+      -v ArduCopter
+      --out tcp:0.0.0.0:5760
+      --out udp:0.0.0.0:14550
+    restart: unless-stopped
+    networks:
+      - aeris-network
+
+  # ========================================================
+  # 2. AERIS Node.js MAVLink Telemetry Backend
+  # ========================================================
+  node-backend:
+    build:
+      context: ./node-backend
+      dockerfile: Dockerfile
+    container_name: aeris_node_backend
+    depends_on:
+      - ardupilot-sitl
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - SITL_HOST=ardupilot-sitl
+      - SITL_PORT=5760
+      - MAVLINK_PROTOCOL=tcp
+      - BROADCAST_INTERVAL_MS=1000
+      - ENABLE_MOCK_FALLBACK=true
+    restart: unless-stopped
+    networks:
+      - aeris-network
+
+  # ========================================================
+  # 3. AERIS Tactical Command HUD (React Frontend)
+  # ========================================================
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: aeris_tactical_hud
+    depends_on:
+      - node-backend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    networks:
+      - aeris-network
+
+networks:
+  aeris-network:
+    driver: bridge

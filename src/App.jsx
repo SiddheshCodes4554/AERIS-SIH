@@ -39,7 +39,7 @@ export default function App() {
   const [locationPath, setLocationPath] = useState([]);
 
   const activeZone = DISASTER_ZONES.find(z => z.id === selectedZoneId) || DISASTER_ZONES[0];
-  const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://10.10.8.241:8000';
+  const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
   const wsUrl = backendUrl.replace(/^http/, 'ws') + '/ws/live';
 
   // 1. Centralized Authoritative Drone Position (Derived strictly from PX4/Gazebo Location Pipeline)
